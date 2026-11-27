@@ -38,7 +38,9 @@ clan id, so the site framework works in numbers throughout.
 - `CampRespawn`: every clan member respawns at their own camp's Barracks (the build's `respawn` point, broken or
   not), wherever they died. A camp loaded here takes them straight there. Otherwise they respawn normally and are
   sent with `Placement.send(player, handle, "barracks")`, a named landing core's `SiteLandings` resolves on the
-  camp's server. `CampArrivalNotices` lists structures ready to claim, needing repair or disabled when a member
+  camp's server. Players without a clan, and members whose camp cannot be reached, go to the main spawn (site
+  `spawn`) through `Placement` when this server holds no instance of it, and respawn normally when it does.
+  `CampArrivalNotices` lists structures ready to claim, needing repair or disabled when a member
   arrives. Allies get their own row in the permissions menu (actions plus container access), stored on `Camp`.
 - Structures, jobs, upgrades, item storage, the use gate, disabling and self-repair: see `core-construction.md`.
 - `upgrade/`: each effect class declares its upgrade through `CampUpgrades.declare` and checks `CampUpgrades.has`.
@@ -87,8 +89,10 @@ crew, working caps) and `RecruitConfig` (arrivals, the hiring board, milestones)
 - `FarmWorkplace` and `FarmBonusListener`: each working Farmer adds growth and extra-drop shares, scaled by its stats,
   traits and morale and capped for the farm. A crop on the farm grows a stage per whole 100% and one more by chance,
   and a ripe harvest may drop one more of its first drop.
-- `LookoutWatch`: with a Lookout in the roster, a non-member arriving in the camp world warns online members, once per
-  visitor per camp every 5 minutes.
+- `LookoutWatch`: with a Lookout in the roster, a non-member arriving in the camp world warns the clan's members, once
+  per visitor per camp every 5 minutes. It goes through `ClanAlerts`, which tells the members here at once and
+  publishes topic `clans.alert` (clan id, the message as Gson JSON, an optional sound) so every other server tells its
+  own. A pillage starting also reaches both clans' members on other servers that way, with the goat horn.
 - `StarterCrew`: the first time the world opens with a standing Great Hall, the camp gets `starting-settlers` (two
   common Builders) and is marked. An unregistered profession there gives none and leaves it unmarked.
 - `CrewNotices`: members in the camp are told when a job is placed or pauses waiting for a crew, with its threshold.
