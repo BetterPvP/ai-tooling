@@ -1,6 +1,12 @@
 # BetterPvP architecture
 
-A multi-module Minecraft plugin suite for a clan PvP network. Paper 1.21.11, Java 21, Kotlin 2.1.0, Gradle Kotlin DSL.
+A multi-module Minecraft plugin suite for a clan PvP network, plus the standalone services the network runs on.
+Paper 26.3, Java 25, Gradle Kotlin DSL.
+
+Servers are split by role (hub, resource, camp, dungeon, event, or all of them on one server) and run behind Velocity
+proxies on Kubernetes with Agones and Shulker. They talk over NATS and keep what must survive in Postgres. Placement,
+Sessions, Clans and the Ledger each own one kind of record. A single server with role `all` and no NATS runs
+everything by itself. `docs/core-network.md` covers the whole network.
 
 ## Modules
 
@@ -14,12 +20,18 @@ A multi-module Minecraft plugin suite for a clan PvP network. Paper 1.21.11, Jav
 | `:game` | Mini-game framework (CTF, Domination) |
 | `:hub` | Lobby server, routing into other servers |
 | `:lunar` | Lunar Client API integration |
-| `:orchestration`, `:orchestration-service` | Cross-server queueing: client API and the standalone service |
-| `:proxy` | Velocity proxy plugin |
+| `:orchestration`, `:orchestration-service` | Cross-server queueing, and the service that also runs Placement |
+| `:proxy` | Velocity proxy plugin: joins through Placement, presence, account claims in Sessions |
+| `:network-protocol` | The NATS wire format shared by servers and services, with no Bukkit |
+| `:sessions`, `:sessions-service` | Client and service that give each player one owning server |
+| `:clans-protocol`, `:clans-service` | Messages and the service that is the only writer of clans |
+| `:ledger`, `:ledger-service` | Client and service that are the only writer of coins |
+| `:structure-format` | The structure file format, with no Core |
 | `:private:*` | Private subrepo in `private/` (events, dungeons, store, store-proxy, compatability) |
 
 `private/` is a separate git repository. `settings.gradle.kts` includes its modules only when the folder exists, so the
-public modules build without it.
+public modules build without it. The services are plain Java programs, and `docker/` and `deploy/` build their images
+and run them on a local cluster.
 
 Each module has a `CLAUDE.md` with its package map. Larger subsystems have a write-up in `docs/` (see the map below).
 
@@ -27,7 +39,6 @@ Each module has a `CLAUDE.md` with its package map. Larger subsystems have a wri
 
 ```bash
 ./gradlew :clans:compileJava   # compile one module
-./gradlew :clans:classes       # compile one module, Java and Kotlin
 ./gradlew shadowJar            # every module's fat JAR into $rootDir/build/
 ```
 
@@ -81,11 +92,22 @@ jOOQ over PostgreSQL through `database.getDslContext()`. Always give columns an 
 `field(name("column"), Long.class)`, or jOOQ picks an ambiguous overload. Flyway migrations live in
 `<module>/src/main/resources/<module>-migrations/postgres/` and are named `V{YYYYMMDD}_{n}__{Description}.sql`.
 
+### Roles
+
+`BPVP_ROLE` picks a server's role when it starts. A feature declares where it runs with `@RunsOn(...)` on a class or a
+`package-info.java`, and undeclared features run on every role. Listeners, ticks, commands, plugin adapters,
+leaderboards and reloadables follow the role. Items, blocks and config load everywhere, since players carry them
+between servers. Inject `RoleGate` to read the role. Where a feature writes differently on a networked server, such as
+the clan writer or the ledger, its Guice module picks the implementation from `RoleGate`, and role `all` keeps the
+local one.
+
 ### Stores and networking
 
 Persistence stores, server orchestration and player transfer sit behind interfaces bound in a Guice module, so another
-network can swap an implementation without touching callers. `core/framework/net/` carries messages between servers
-and `core/world/site/` models the places a player can be. See `docs/core-network.md` and `docs/core-sites.md`.
+network can swap an implementation without touching callers. `core/framework/net/` carries messages between servers,
+`core/framework/agones/` reports a server's lifecycle and drains it, `core/playerstate/` saves a player's state and
+hands it between servers, `core/framework/economy/ledger/` moves coins, and `core/world/site/` models the places a
+player can be. See `docs/core-network.md` and `docs/core-sites.md`.
 
 ### Translations
 
@@ -126,7 +148,7 @@ skin loads, and keeps the old head while a refresh runs. Key any memo on the exa
 | `docs/core-construction.md` | Structures, jobs, checks, blueprints and structure views |
 | `docs/core-mob-ai.md` | Code-driven mobs: AI components, arbitration, navigation and animation |
 | `docs/core-settlers.md` | Settlers: rosters, rolling, crews, wages, morale, recruiting and bodies |
-| `docs/core-network.md` | Message bus, site directory, player transfer, cross-server chat |
+| `docs/core-network.md` | The network: roles, NATS, Placement, Sessions, Clans and Ledger services, drains, image and cluster |
 | `docs/clans-resource-nodes.md` | Resource-node POIs (ores, trees, fishing) authoring |
 | `docs/clans-props.md` | Data-driven props authoring |
 | `docs/clans-sailing.md` | Voyages, ships and crews |
