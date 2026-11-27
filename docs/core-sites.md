@@ -11,10 +11,11 @@ subclass: lifecycle, admission, selection, rejoin, anchorable and dormancy are f
 | How does a group form before it travels? | `crew/` — `Crew`, `CrewService` |
 | May this party join that instance? | `Admission` · which of several? `Selection` |
 | How is a world cloned, adopted, woken, deleted? | `SiteWorlds` |
+| How is a world built in memory? | `SlimeWorlds` + `SlimeWorldLoader` (`PolarWorldLoader`) |
 | What survives a restart? | `SiteInstanceStore` (interface, `DatabaseSiteInstanceStore`) + `SiteRecovery` |
 | Where does a player appear on login? | `Residency` |
 | Whose instance of an owned site is this? | `SiteOwners` + `SiteOwnership` |
-| Where is a site's record kept? | `SiteStorage`, bound to `LocalSiteStorage` in `SiteModule` |
+| Where is a site's record kept? | `SiteStorage`, bound to `DatabaseSiteStorage` in `SiteModule` |
 | Does this run on another server? | `Placement` — **and nowhere else** |
 | Who can this player perceive? | `Presence` |
 | Where does a party land inside a world? | `ArrivalPoints` + `ArrivalDistribution` |
@@ -62,11 +63,30 @@ exactly as it is. That matters because a record that has not finished loading wo
 rebuild somebody's world out from under them. `SiteWorlds` records what a folder was built from inside the folder
 itself, so a changed answer rebuilds it and an unchanged one does not.
 
+A site whose `world` block says `slime:` instead of `own:` is owned the same way, one world per owner, but its world
+is built in memory. `SlimeWorlds` reads `<template>.polar` under the world container once and keeps the bytes, copies
+the files beside Minecraft's own from the `<template>` folder (Mapper data, a terrain mask) into the world's folder,
+and has `SlimeWorldLoader` build the world. Closing it unloads without saving and deletes that folder, so a dormant
+slime world holds nothing. Without Polar installed, or without a `.polar` file for the template, the site is kept on
+disk exactly as `own:` is.
+
 `SiteStorage` is where a site's record lives: everything about an instance that its world does not hold by itself.
-It is bytes as far as core is concerned, since only the module that wrote a record knows what is in it. Local files
-are what ships. Like every store, it is an interface bound in `SiteModule`
-(`bind(SiteStorage.class).to(LocalSiteStorage.class)`), and another network swaps the binding. No registries or
-config keys choose stores.
+It is bytes as far as core is concerned, since only the module that wrote a record knows what is in it. Records are
+rows in the `site_records` table (`DatabaseSiteStorage`), so any server can open any record. Every record carries a
+version. A read answers a `SiteRecord` (the bytes and their version) and a write names the version it was read at,
+`0` for a new record. A write at any other version fails with `StaleSiteRecordException`, so a record written by
+another server since is never overwritten. `LocalSiteRecordImport` moves records left under `plugins/Core/sites/`
+into the table on the first start and renames the folder to `sites.imported`. Like every store, it is an interface
+bound in `SiteModule`, and another network swaps the binding. No registries or config keys choose stores.
+
+**Draining.** When a server drains with a shared directory, `SiteDrainHandoff` moves every owned site it holds to
+another server. For each one `SiteInstances.handOff` closes the world with everyone moved out and fires
+`SiteInstanceHandoffEvent`, whose listeners hand their record writes to `waitFor`. Once those finish, the lease is
+released through `SiteHosts.release`, the site is located again through `Placement`, and its players are sent there.
+They are claimed on the `ServerDrainEvent` so the drain does not send them to the hub. Anyone who cannot be placed goes
+to the drain target. `HostedSiteSlots` reports how many owned sites are open as `CampSlotsChangedEvent` every second
+it changes, and reports no free slots while the server drains. A player who reconnects after the server holding their
+owned site died is sent back to it by `Residency`, once that server's lease has lapsed.
 
 `SiteInstanceDormantEvent` fires once an instance's world has closed, which is the last moment anything inside it
 can have changed and therefore where a record gets written down.

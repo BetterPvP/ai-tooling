@@ -8,8 +8,9 @@ clan id, so the site framework works in numbers throughout.
   so members-only would strand an ally at sea rather than merely turning them away.
 - `Camp`: what is kept between visits: the skin, the `Holding` (core construction's structures and jobs), the
   Wood/Stone/Iron balance and the clan's own rank permissions (null until changed, then a copy of the defaults).
-- `CampStore`: reads and writes those records through whatever `SiteStorage` is bound. A
-  record is read once, on join. Anything that changes a camp calls `changed(clanId)`, `Camps` flushes changed records
+- `CampStore`: reads and writes those records through whatever `SiteStorage` is bound, one write at a time per clan
+  at the version the record was read at. A write another server got in first is refused and logged. A record is read
+  once, on join. When the server drains, `Camps.onHandoff` writes each camp down before it moves and then forgets it here. Anything that changes a camp calls `changed(clanId)`, `Camps` flushes changed records
   every 5 seconds, and `Clans.onDisable` waits for a final flush.
 - `CampConstruction`: the camp's `ConstructionSite`: holding, ledger, permissions, the tier gate (tier N needs a
   Great Hall at version N, versions counting from 0) and the overflow drop after a demolish.
@@ -47,7 +48,8 @@ clan id, so the site framework works in numbers throughout.
   `StarterCrew`, core's `StructureViews`, core's `SettlerPresence`, the Steward, `DockArrivals` and the Deputy
   Steward, in that order.
 
-**The world is derived, the record is not.** A camp world is built from a template and can be rebuilt from one at any
+**The world is derived, the record is not.** A camp is a `slime:` site, so with Polar installed its world is built in
+memory from the skin's `.polar` file each time it opens and nothing is saved from it. A camp world is built from a template and can be rebuilt from one at any
 time, so nothing that has to survive that lives in its blocks.
 
 ## Settlers
