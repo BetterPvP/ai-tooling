@@ -13,14 +13,14 @@ description: >
 Every decision goes to the user on an AskUserQuestion card. Never pass a stage the user has not approved. When you
 show options, always show at least two real alternatives and say which one you would pick and why in one line.
 
-Read before starting: `docs/ui-theme.md` (the visual theme and its implementation map), `docs/ui-style.md` (text,
+Read before starting: `.claude/docs/ui-theme.md` (the visual theme and its implementation map), `.claude/docs/ui-style.md` (text,
 colour of messages, lore rules), `references/surfaces.md` (what inventories and dialogs can and cannot do), and for
-any dialog `docs/core-gui-screens.md` (how dialog screens are built: screen files, the schema, actions, the pack
+any dialog `.claude/docs/core-gui-screens.md` (how dialog screens are built: screen files, the schema, actions, the pack
 generator) and `references/dialogs.md` (why the client limits what they can do).
 
 ## 0. Theme
 
-- `docs/ui-theme.md` missing, or its Status is not Approved: run theme setup (`references/theme.md`) first, then come
+- `.claude/docs/ui-theme.md` missing, or its Status is not Approved: run theme setup (`references/theme.md`) first, then come
   back. The user can also ask for it on its own ("set up the theme", "change the theme").
 - Otherwise read its Design System link (`Artifact` read of `project/README.md` and `project/tokens.json`) and use it
   for everything below. If the screen needs a component the theme lacks, design it in this pass and add it at step 8.
@@ -34,7 +34,7 @@ Gather, from the user and the code, and confirm in one card (Use this · Change)
 - Live data that changes while it is open.
 - Surface: inventory, dialog, or both chained. If the user named one, that is the surface, even when another seems
   easier. Otherwise recommend one from `references/surfaces.md` and say why. Dialogs are the first choice for
-  composed, full-screen screens: a screen file (`docs/core-gui-screens.md`) places art and click regions anywhere,
+  composed, full-screen screens: a screen file (`.claude/docs/core-gui-screens.md`) places art and click regions anywhere,
   which inventories cannot.
 
 If the screen exists, read its code and show what it looks like now (ask the user for a screenshot).
@@ -47,7 +47,7 @@ copy another server's art. Use references for layout and feel only.
 
 ## Designing a dialog
 
-A dialog is a screen file (`docs/core-gui-screens.md`). Every design, from the first wireframe, is built only from
+A dialog is a screen file (`.claude/docs/core-gui-screens.md`). Every design, from the first wireframe, is built only from
 what a screen file can express. Check each layout against this list before showing it, and name on the canvas the
 element each part becomes (`button`, `repeat`, `switch` and so on).
 
@@ -101,7 +101,7 @@ canvas. Read canvas comments before every revision.
 ## 4. Hi-fi mockup
 
 - **Dialogs**: write the screen file itself, in the module's `src/main/resources/gui/`, with the chosen layout and the
-  theme's styles. Generate its preview with `build_gui.py --previews` (`docs/core-gui-screens.md`) and show it with
+  theme's styles. Generate its preview with `build_gui.py --previews` (`.claude/docs/core-gui-screens.md`) and show it with
   SendUserFile. The preview is the hi-fi mockup, drawn with the real art and font. Write a variant state into a copy of
   the file to preview other states (a second tab, an error, a full list). Revise the file until approved.
 - **Inventories**: add a hi-fi artboard of the chosen layout in the theme: tokens, real pack textures uploaded as
@@ -116,7 +116,7 @@ For new art:
 
 - Only repeatable pipeline steps go in `Resourcepack/tools/`. A script that generates something once runs from the
   scratchpad and is not committed.
-- Dialog art comes from styles, hover styles and sprites (`docs/core-gui-screens.md`, Pack generation). A new look is a
+- Dialog art comes from styles, hover styles and sprites (`.claude/docs/core-gui-screens.md`, Pack generation). A new look is a
   nine-slice PNG in the pack's `assets/betterpvp/textures/gui/styles/`, drawn from the Design System tokens, never code
   and never a hand-placed glyph. One PNG serves every size. Icons go in `assets/betterpvp/textures/gui/icons/`, hover styles in `gui/hover/`.
 - Other art: draw it with a reusable generator in `Resourcepack/tools/gui/` (Python, Pillow) driven by the theme
@@ -132,7 +132,7 @@ Before committing to a dialog technique not yet proven in game, run the spike in
   file plus the Java that opens it (`GuiScreens.open`) and binds its actions. Shared actions, components, element
   types and text styles go in `GuiRegistry`. A screen built in Java declares its art in `gui/assets/*.json`. Add a
   test that the screen loads and validates. Text goes through `Translations` in all 12 locales and follows
-  `docs/ui-style.md`.
+  `.claude/docs/ui-style.md`.
 - Regenerate the pack art with `build_gui.py` after any screen file change, and before every deploy.
 - Textures and their glyphs go in the resource pack, never Nexo (`references/surfaces.md`). Rebuild the pack with
   `pack_processor.py`.
@@ -147,8 +147,8 @@ the user picks, repeat.
 ## 8. Record
 
 - New or changed components (a button style, a tab strip, a list row) go into the Design System with a preview, and
-  into the implementation map in `docs/ui-theme.md` (texture path, glyph id, Java helper).
+  into the implementation map in `.claude/docs/ui-theme.md` (texture path, glyph id, Java helper).
 - A rule the user stated during review ("never more than two accent colours in one screen") goes into the theme
-  README and `docs/ui-theme.md`.
-- Commit `docs/ui-theme.md` and any skill changes in ai-tooling. Commit plugin and pack changes to their active
+  README and `.claude/docs/ui-theme.md`.
+- Commit `.claude/docs/ui-theme.md` and any skill changes in ai-tooling. Commit plugin and pack changes to their active
   branches. Open a PR only when the user asks.

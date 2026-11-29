@@ -1,7 +1,7 @@
 # Full-screen dialogs
 
 How a server dialog becomes a fully custom screen, from the 1.21.11 client source. Build screens as screen files
-(`docs/core-gui-screens.md`), which apply everything below through the dialog canvas library (`docs/core-dialogs.md`). The raw research, with
+(`.claude/docs/core-gui-screens.md`), which apply everything below through the dialog canvas library (`.claude/docs/core-dialogs.md`). The raw research, with
 sources and confidence tags, is in `research/`. Nothing here changes in 26.3 or 26.4 snapshot 2: the dialog codecs,
 layout and sprites are identical there.
 

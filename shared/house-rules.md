@@ -3,7 +3,7 @@
 ## Code
 
 - **Player-facing text is always translated**: `Translations.component("key", args...)`, with the key added to all 12
-  locale files in the module's `src/main/resources/translations/`. Write the English to `docs/ui-style.md`.
+  locale files in the module's `src/main/resources/translations/`. Write the English to `.claude/docs/ui-style.md`.
 - **Every log call ends in `.submit()`**, or nothing is emitted.
 - **`@UpdateEvent` methods are public and live in a registered `Listener`.** The executor finds them with
   `getMethods()`, so non-public ones never run. `@Singleton` alone is never ticked.

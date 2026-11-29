@@ -50,8 +50,8 @@ Framework: vendored InvUI in `core/inventory/` plus the BetterPvP layer in `core
 
 ## Dialogs
 
-Themed dialogs are screen files (`docs/core-gui-screens.md`), run by the dialog canvas library in
-`core/menu/dialog/` (`docs/core-dialogs.md`). Older plain dialogs (`NameSearchButton`, `CurrencyOfferButton`,
+Themed dialogs are screen files (`.claude/docs/core-gui-screens.md`), run by the dialog canvas library in
+`core/menu/dialog/` (`.claude/docs/core-dialogs.md`). Older plain dialogs (`NameSearchButton`, `CurrencyOfferButton`,
 `KitTrade`) use the Paper Dialog API directly.
 
 Why dialogs work the way they do, from the client source, is in `dialogs.md`. Two rules shape every design:

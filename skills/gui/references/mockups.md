@@ -2,7 +2,7 @@
 
 Mockups live on a Claude Design canvas, one per screen, titled `GUI: <screen>`. Start it with `Artifact` quickstart
 (intent `design`), then follow the Design type's instructions. Link the theme's Design System so its tokens show in
-the Theme menu. Record the canvas URL in `docs/ui-theme.md` under Screens.
+the Theme menu. Record the canvas URL in `.claude/docs/ui-theme.md` under Screens.
 
 ## Scale
 
@@ -18,7 +18,7 @@ Draw in Minecraft GUI pixels at GUI scale 3, so 1 GUI px is 3 CSS px.
   starting at y 63, the 33 px footer with the exit button, the blur behind. Name the screen-file element each part
   becomes and mark every click target. Check the layout fits 640x360 (GUI scale 3 at 1080p): header 33, footer 33, body at y 47 for a 280 px canvas.
 - Dialog hi-fi mockups are not drawn by hand: the screen file is written and `build_gui.py --previews` renders it with
-  the real art and font (`docs/core-gui-screens.md`).
+  the real art and font (`.claude/docs/core-gui-screens.md`).
 
 ## Wireframes
 

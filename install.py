@@ -7,10 +7,12 @@
 - shared/         -> <checkout>/.claude/shared
 - tools/<name>    -> <checkout>/.claude/<name>, its settings.json merged into .claude/settings.json and its git-hooks/
                      copied into the checkout's git hooks
-- docs/           -> <checkout>/docs
-- checkout-CLAUDE.md -> <checkout>/CLAUDE.md, copied when the checkout has none
+- docs/           -> <checkout>/.claude/docs
+- checkout-CLAUDE.md -> <checkout>/.claude/CLAUDE.md, copied when the checkout has none
 
 Every link is kept out of the checkout's git. A real folder already at a link's place is left alone and reported.
+Links into this repo that no longer have a target, and the old <checkout>/docs link, are removed. The repository tracks
+its own CLAUDE.md, AGENTS.md and docs/, so nothing is placed at those paths.
 """
 import json
 import os
@@ -27,7 +29,7 @@ def link(path, target):
     if path.exists() and path.resolve() == target:
         print(f"ok      {path}")
         return True
-    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+    if is_link(path):
         path.unlink()
     elif path.exists():
         print(f"skipped {path}: a real folder is there. Move what it holds into {target}, delete it, run again.")
@@ -39,6 +41,21 @@ def link(path, target):
         path.symlink_to(target, target_is_directory=True)
     print(f"linked  {path}")
     return True
+
+
+def is_link(path):
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
+def prune(checkout, claude):
+    """Removes links into this repo that are dead or sit where the repository now tracks files."""
+    stale = [p for p in (claude / "skills").glob("*") if is_link(p) and not p.exists()]
+    old_docs = checkout / "docs"
+    if is_link(old_docs) and old_docs.resolve() == REPO / "docs":
+        stale.append(old_docs)
+    for path in stale:
+        path.unlink() if path.is_symlink() else path.rmdir()
+        print(f"removed {path}")
 
 
 def merge_settings(settings_path, tool, fragment):
@@ -88,10 +105,11 @@ def main():
     checkout = pathlib.Path(sys.argv[1]).resolve()
     claude = checkout / ".claude"
     excludes = []
+    prune(checkout, claude)
     for skill in sorted(p for p in (REPO / "skills").glob("*") if p.is_dir()):
         link(claude / "skills" / skill.name, skill)
         excludes.append(f"/.claude/skills/{skill.name}")
-    for name, place in (("agents", claude / "agents"), ("shared", claude / "shared"), ("docs", checkout / "docs")):
+    for name, place in (("agents", claude / "agents"), ("shared", claude / "shared"), ("docs", claude / "docs")):
         if (REPO / name).is_dir():
             link(place, REPO / name)
             excludes.append("/" + place.relative_to(checkout).as_posix())
@@ -103,12 +121,11 @@ def main():
             merge_settings(claude / "settings.json", tool.name, json.loads(fragment.read_text(encoding="utf-8")))
         for hook in sorted((tool / "git-hooks").glob("*")):
             install_git_hook(checkout, hook)
-    # A fresh clone, such as a cloud session's, has no CLAUDE.md of its own. A copy, so the
-    # checkout can still change its own.
-    if not (checkout / "CLAUDE.md").exists():
-        shutil.copyfile(REPO / "checkout-CLAUDE.md", checkout / "CLAUDE.md")
-        print("ok      CLAUDE.md")
-    excludes.append("/CLAUDE.md")
+    # A copy, so the checkout can still change its own.
+    if not (claude / "CLAUDE.md").exists():
+        shutil.copyfile(REPO / "checkout-CLAUDE.md", claude / "CLAUDE.md")
+        print("ok      .claude/CLAUDE.md")
+    excludes.append("/.claude/CLAUDE.md")
     exclude(checkout, excludes)
 
 

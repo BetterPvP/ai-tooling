@@ -4,14 +4,14 @@ The theme is the project's visual language for every GUI. It lives in two places
 
 - A **Design System** artifact (Claude Design): the look. Tokens, the pixel font, component previews, do and do not
   examples, the mood references. This is what mockups build on.
-- **`docs/ui-theme.md`** (ai-tooling): the link to that system, the rules in short, and the implementation map from
+- **`.claude/docs/ui-theme.md`** (ai-tooling): the link to that system, the rules in short, and the implementation map from
   each component to its texture, glyph id and Java helper. This is what code and later sessions read first.
 
 ## Steps
 
 1. **Seed from what exists.** Read the brand logo (steel and gold knight helm, `A:\Projects\BetterPvP\Logo`), the
    lore canon (Veloran, in Outline), the current menu art in `Resourcepack/pack/assets/betterpvp/textures/menu/gui/`,
-   and the colour rules in `docs/ui-style.md`. Tell the user in three lines what the project already implies.
+   and the colour rules in `.claude/docs/ui-style.md`. Tell the user in three lines what the project already implies.
 2. **Interview**, a few cards at a time, only what changes the look:
    - Feel: which words fit and which do not (for example heroic, gritty, cosy, arcane, clean, playful).
    - Fit with vanilla: blend into Minecraft's own UI, stylised Minecraft, or a full custom skin.
@@ -32,12 +32,12 @@ The theme is the project's visual language for every GUI. It lives in two places
    - Controls: button, tab, toggle, list row, progress bar, slot, each with its states.
    - Sounds for click, open, close, error.
 5. **Save.** Create the Design System (`Artifact` quickstart with intent `other`, then the Design System type), title
-   `BetterPvP UI`. Then write `docs/ui-theme.md` from the template below with Status Approved. Show both to the user.
+   `BetterPvP UI`. Then write `.claude/docs/ui-theme.md` from the template below with Status Approved. Show both to the user.
 
 Changing the theme later follows the same steps from 3, starting from the current system. Changing a single token or
 component is a normal revision: update the system and the doc, and list the screens it touches.
 
-## `docs/ui-theme.md` template
+## `.claude/docs/ui-theme.md` template
 
 ```markdown
 # UI theme
