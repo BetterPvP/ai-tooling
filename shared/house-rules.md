@@ -7,6 +7,9 @@
 - **Every log call ends in `.submit()`**, or nothing is emitted.
 - **`@UpdateEvent` methods are public and live in a registered `Listener`.** The executor finds them with
   `getMethods()`, so non-public ones never run. `@Singleton` alone is never ticked.
+- **Injected constructors are written out and package-private.** Never inject into a Lombok-generated constructor
+  (`@RequiredArgsConstructor(onConstructor_ = @Inject)`). Make the constructor public only when code outside its package
+  builds the class by hand, and then it takes no `@Inject`.
 - **Imports, not fully qualified names**, unless two imported types share a simple name.
 - **Lombok `@Value`/`@Data`, never `record`.**
 - **Composition over inheritance.** Capabilities are components (`ItemComponent`, `addBaseComponent`), not abstract

@@ -12,6 +12,8 @@ RECORD = re.compile(r"^\s*(?:(?:public|private|protected|static|final)\s+)*recor
 ARRAY_LOOP = re.compile(r"for\s*\([^:;)]+:\s*new\s+\w+\s*\[\s*\]\s*\{")
 LOG_START = re.compile(r"\blog\.(?:info|warn|error|debug|trace)\s*\(")
 HARDCODED_MSG = re.compile(r"UtilMessage\.(?:simpleMessage|message)\(\s*\w+\s*,\s*\"[^\"]*\"\s*,\s*\"[A-Za-z]")
+LOMBOK_INJECT = re.compile(r"onConstructor_?\s*=[^)]*\bInject\b")
+PUBLIC_INJECT = re.compile(r"@Inject\s*\n\s*public\s+[A-Z]\w*\s*\(")
 REFACTOR_NARRATIVE = re.compile(r"(?://|\*).*\b(?:[Rr]eplaces|[Uu]sed to|[Pp]reviously|no longer)\b")
 
 
@@ -67,6 +69,10 @@ def main():
             problems.append(f"hardcoded player-facing text, use Translations.component: {line.strip()[:100]}")
         if REFACTOR_NARRATIVE.search(line):
             problems.append(f"refactor narrative in a comment, describe the end state: {line.strip()[:100]}")
+    if LOMBOK_INJECT.search(text):
+        problems.append("injection into a Lombok-generated constructor, write the constructor out")
+    if PUBLIC_INJECT.search(text):
+        problems.append("public @Inject constructor, make it package-private")
     if RECORD.search(text):
         problems.append("Java record, use a Lombok @Value/@Data class")
     for snippet in unsubmitted_logs(text):
