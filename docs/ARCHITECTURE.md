@@ -49,9 +49,11 @@ Shadow relocates Caffeine to `me.mykindos.betterpvp.caffeine` and MorePersistent
 
 ### Plugins and dependency injection
 
-Every module's main class extends `BPvPPlugin` (a `JavaPlugin`) and owns a Guice injector. Services take their
-dependencies through `@Inject` constructors. Code outside Guice reaches a service with
-`JavaPlugin.getPlugin(SomePlugin.class).getInjector().getInstance(SomeService.class)`.
+Every module's main class extends `BPvPPlugin` (a `JavaPlugin`). Each plugin builds one Dagger component that depends
+on `CoreServices`, and registers its features through a `FeatureRegistry`. Core is part-way through the same move: a
+Dagger `CoreComponent` builds most services, and a Guice injector, bridged to it, builds the rest. Services take their
+dependencies through package-private `@Inject` constructors. `docs/core-dependency-injection.md` covers components,
+features, typed config, the bridge and the duplicate-copy trap.
 
 ### Listeners and ticks
 
@@ -149,6 +151,7 @@ skin loads, and keeps the old head while a refresh runs. Key any memo on the exa
 | `docs/core-mob-ai.md` | Code-driven mobs: AI components, arbitration, navigation and animation |
 | `docs/core-settlers.md` | Settlers: rosters, rolling, crews, wages, morale, recruiting and bodies |
 | `docs/core-network.md` | The network: roles, NATS, Placement, Sessions, Clans and Ledger services, drains, image and cluster |
+| `docs/core-dependency-injection.md` | Dagger components, CoreServices, features, typed config and the Guice bridge |
 | `docs/clans-resource-nodes.md` | Resource-node POIs (ores, trees, fishing) authoring |
 | `docs/clans-props.md` | Data-driven props authoring |
 | `docs/clans-sailing.md` | Voyages, ships and crews |
