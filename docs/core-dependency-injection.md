@@ -50,8 +50,8 @@ what it names. To offer one more:
 - if Guice still builds it, add a `default` method to the lane's `GuiceOwned{Item,World,System}` list as well (see the
   bridge below)
 
-Core's own extra provisions, the ones only core's Guice side needs, live in `Core{Item,World,System}Provisions`, which
-`CoreComponent` also extends. Each lane edits only its own file, so pull requests from different lanes don't conflict.
+`CoreComponent` extends only `CoreServices`. Its own extra methods are the few services `Core` starts and stops itself,
+and `CoreServicesSurfaceTest` fails on any that `Core` doesn't call.
 
 ## Features
 
