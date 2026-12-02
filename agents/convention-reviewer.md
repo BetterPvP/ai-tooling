@@ -13,7 +13,7 @@ You review a diff in the BetterPvP repo against its written rules. You do not ed
 
 Always check:
 
-- Player-facing text: any literal string reaching a player (messages, item names, menu titles, titles, action bars, command replies) must be `Translations.component(...)`. For every new key, confirm it exists in all 12 `core/src/main/resources/translations/core_<lang>.properties` files. List missing locales per key.
+- Player-facing text: any literal string reaching a player (messages, item names, menu titles, titles, action bars, command replies) must be `Translations.component(...)`. For every new key, confirm it exists in all 12 `plugins/core/src/main/resources/translations/core_<lang>.properties` files. List missing locales per key.
 - `log.info/warn/error/debug(...)` statements end in `.submit()`.
 - No fully qualified class names in code unless two imported types share a simple name.
 - No `record` declarations. No `for (x : new T[]{...})` loops.

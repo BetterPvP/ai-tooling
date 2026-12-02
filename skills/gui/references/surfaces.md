@@ -25,7 +25,7 @@ Framework: vendored InvUI in `core/inventory/` plus the BetterPvP layer in `core
   paging, scroll, tabs, filters) and `menu/impl/` (ConfirmationMenu, GuiSelectOne, PagedSingleWindow).
 - Menu text uses `Resources.Font.UI`, never an inline font key. Measure it with `UtilFont.componentWidth`, which reads
   the font's own advance table. After changing a pack font, regenerate its table with
-  `core/tools/pack_font_advances.py`.
+  `plugins/core/tools/pack_font_advances.py`.
 - Items are built with `ItemView` (`utilities/model/item/`). Click lines use `ClickActions` glyphs. Icons are
   `itemModel` keys. `Menu.INVISIBLE_BACKGROUND_ITEM` fills slots that the background art draws over.
 - **Textured backgrounds** are glyphs in the title. **No Nexo.** The project is moving off it, so every new or

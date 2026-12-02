@@ -18,7 +18,7 @@ Each plugin keeps its files in `src/main/resources/gui/`:
 | `gui/components/*.json` | components shared by the namespace | `components.schema.json` |
 | `gui/assets/*.json` | art for screens built in Java | `assets.schema.json` |
 
-The schemas live in `core/src/main/resources/gui/schema/`. `.vscode/settings.json` maps the three folders to them, so
+The schemas live in `plugins/core/src/main/resources/gui/schema/`. `.vscode/settings.json` maps the three folders to them, so
 VS Code autocompletes and validates every file. Other editors pick them up from `"$schema"` at the top of a file.
 `theme.schema.json` lists the styles, hover styles and sprites the pack can draw. The pack generator rewrites it with
 `--schema-out`.
@@ -166,7 +166,7 @@ python tools/gui/build_gui.py --screens core=../BetterPvP/core/src/main/resource
 - `--previews` writes a PNG of each screen at GUI scale 3 with English text, for review without logging in.
 
 The plugin and the generator assign glyph codes by the same rule (`ScreenAssets`, `build_gui.py`).
-`core/src/test/resources/gui-golden/` holds a fixture and its expected glyphs, and both test suites check it.
+`plugins/core/src/test/resources/gui-golden/` holds a fixture and its expected glyphs, and both test suites check it.
 
 ## Gotchas
 

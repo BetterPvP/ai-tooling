@@ -114,7 +114,7 @@ player can be. See `docs/core-network.md` and `docs/core-sites.md`.
 ### Translations
 
 Player-facing text goes through `Translations.component("key", args...)`. Keys live in
-`core/src/main/resources/translations/core_<lang>.properties` for en, ar, de, es, fr, ja, ko, ms, nl, pl, ru and zh.
+`plugins/core/src/main/resources/translations/core_<lang>.properties` for en, ar, de, es, fr, ja, ko, ms, nl, pl, ru and zh.
 Values use MessageFormat (`{0}` arguments, apostrophes doubled) and carry no colour. Colour is applied in code. The files
 are UTF-8 with CRLF line endings.
 

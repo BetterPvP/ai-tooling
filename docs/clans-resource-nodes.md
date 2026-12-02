@@ -14,7 +14,7 @@ To create content you touch three things:
 3. External assets the node references — a **loot table** (in Supabase) and, for trees, **schematic files**.
 
 After changes, reload with `/clans reload` (or restart). Defaults for the YAML live in
-`clans/src/main/resources/configs/scenes/props/` and are copied to `plugins/Clans/scenes/props/` on first run.
+`plugins/clans/src/main/resources/configs/scenes/props/` and are copied to `plugins/Clans/scenes/props/` on first run.
 
 ---
 

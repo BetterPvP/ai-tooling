@@ -61,7 +61,7 @@ both fonts.
 - Anything else falls back to `minecraft:default` (Arabic, Japanese, Korean, Chinese).
 
 `UtilFont` measures text in the font it is drawn in, using `font/rpg_advances.bin` for `betterpvp:rpg`. Regenerate it
-with `core/tools/pack_font_advances.py` whenever `rpg.json` or its textures change.
+with `plugins/core/tools/pack_font_advances.py` whenever `rpg.json` or its textures change.
 
 ## Coins, tags and portraits
 

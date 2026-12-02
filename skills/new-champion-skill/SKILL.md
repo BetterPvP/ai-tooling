@@ -38,7 +38,7 @@ Slots are NOT role-restricted — any role can have any slot. However:
 Organized by **role folder** + **weapon folder**:
 
 ```
-champions/.../champions/skills/skills/
+plugins/champions/.../champions/skills/skills/
 ├── assassin/  knight/  brute/  ranger/  mage/  warlock/
 │   ├── sword/      ← SWORD slot skills
 │   ├── axe/        ← AXE slot skills

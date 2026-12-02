@@ -29,7 +29,7 @@ Parse the user's request for:
 
 Skills live at:
 ```
-champions/src/main/java/me/mykindos/betterpvp/champions/champions/skills/skills/
+plugins/champions/src/main/java/me/mykindos/betterpvp/champions/champions/skills/skills/
 ├── <role>/
 │   ├── sword/
 │   ├── axe/
