@@ -86,6 +86,9 @@ into the map. Adding one is a class plus one line:
 - Champions' skills go in the role's `<Role>SkillsModule`, globals in `GlobalSkillsModule` and traits in
   `TraitSkillsModule`. `ChampionsModule` includes them, and `ChampionsSkills` takes the whole `Set<Skill>`.
   `@Deprecated` skills are left out.
+- Items (`ItemsModule`, Champions' `ArmorModule`), achievements and their categories and loaders
+  (`AchievementsModule`), socketables (`SocketablesModule`), profession nodes (`ProfessionNodesModule`) and tips
+  (`ChampionsTipsModule`, `ClanTipsModule`) work the same way.
 - A qualifier (`@CoreItems`, `@RoleArmor`) keeps each set apart, so one feature can't add to another's by accident.
 - Dagger doesn't promise a set's order. Anything a player sees as a list sorts explicitly.
 - Guards: `ItemsModuleTest` and its siblings compare the classes in a package with the module's `@Binds` methods.
