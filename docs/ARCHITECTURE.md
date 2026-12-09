@@ -56,12 +56,12 @@ features, typed config, the bridge and the duplicate-copy trap.
 
 ### Listeners and ticks
 
-A class annotated `@BPvPListener @Singleton` that `implements Listener` is found by the module's `ListenerLoader`
-through classpath scanning and registered with Bukkit.
+A feature returns its listeners from `listeners()`, and `FeatureRegistry` registers them with Bukkit as the feature
+enables.
 
-`@UpdateEvent(delay = ms)` marks a method to run periodically. `UpdateEventExecutor` only scans the registered listener
-instances, so the method must live on a `@BPvPListener` class. The listener instance is the same singleton injected
-elsewhere, so ticked state is shared.
+`@UpdateEvent(delay = ms)` marks a method to run periodically. `UpdateEventExecutor` schedules the update methods of a
+feature's listeners and tickers (`tickers()`), so the method must live on one of those. The instance is the same
+singleton injected elsewhere, so ticked state is shared.
 
 ### Config
 

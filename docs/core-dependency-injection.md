@@ -29,13 +29,14 @@ public interface ShopsComponent {
 }
 ```
 
-A plugin's `onEnable` builds the component and hands its features to a `FeatureRegistry`:
+A plugin's `onEnable` builds the component and hands its features to `BPvPPlugin.enableFeatures`, which builds a
+`CommandLoader` and a `FeatureRegistry` for it. `onDisable` calls `disableFeatures()`, and `reloadCommands()` re-reads
+the commands' config:
 
 ```java
 final CoreServices services = core.getServices();
 component = DaggerShopsComponent.factory().create(this, services);
-featureRegistry = new FeatureRegistry(this, new CommandLoader(this, services.commandManager()), services);
-featureRegistry.enable(component.features());
+enableFeatures(services, component.features());
 ```
 
 What other plugins may use from a plugin is its `<Plugin>Services` interface (`ShopsServices`, `ChampionsServices`,
@@ -108,9 +109,12 @@ into the map. Adding one is a class plus one line:
    plugin such as ModelEngine or PacketEvents) on the feature class decide.
 2. It registers every feature's content before any feature's listeners or `enable()` run, so one feature's
    `enable()` can use another's items.
-3. It registers listeners, tickers, commands and reloadables, then calls `enable()` on each feature.
-4. It records each registered class. Core's classpath scans (items, listeners, commands, leaderboards, achievements)
-   skip anything a feature registered, so nothing is built twice while the scans still exist.
+3. It registers listeners (with Bukkit and the `UpdateEventExecutor`), tickers, commands and reloadables, reloading
+   each reloadable once, then calls `enable()` on each feature.
+
+Nothing else registers listeners or updaters. Work that a constructor used to do as a side effect, such as subscribing
+to a bus topic, adding a packet listener or registering a scene factory, goes in a `start()`/`stop()` pair on the
+service, called from the owning feature's `enable()`/`disable()`. Loading data at startup is a reloadable.
 
 `docs/features-by-role.md` in the repository lists where each plugin feature runs. `./gradlew test -PupdateFeatureDocs`
 rewrites it.
@@ -119,7 +123,7 @@ Tests guard the wiring:
 
 - `FeatureChecks.unboundHandlers(<package>)` lists listeners and commands no feature registers.
 - `featuresPerRole(featuresIn(<Plugin>Module.class))` is compared with a table of which features run on each role.
-- In core, `CoreFeatureBindingTest` fails when a class implementing `Feature` isn't bound in any lane module.
+- In core, `CoreFeatureBindingTest` fails when a class implementing `Feature` isn't bound in any of core's feature modules.
 
 ## Typed config
 
@@ -129,9 +133,12 @@ with `getOrSave`, so missing defaults get written to the file. A module provides
 ```java
 @Provides @Singleton
 static TypedConfig<FishingConfig> fishingConfig(Progression plugin) {
-    return TypedConfig.of(plugin, "config", FishingConfig::read);
+    return TypedConfig.of(plugin, FishingConfig::read);
 }
 ```
+
+`TypedConfig.of(plugin, X::read)` reads `config.yml`; the overload with a file name reads another. A read writes the
+file back only when it filled in a missing default. Read numbers with `getOrSaveInt` and `getOrSaveDouble`.
 
 Callers hold the `TypedConfig` and call `get()` each time, so a reload takes effect. The old `@Config` field injection
 only works under Guice (`ConfigInjectorModule`), and goes with it.
