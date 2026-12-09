@@ -73,6 +73,25 @@ Feature salvage(SalvageFeature feature);
 
 Core's features are split by lane across `Core{Item,World,System}Features`, which `CoreFeaturesModule` includes.
 
+### Content sets
+
+Skills, items and other content a plugin has many of are bound one per line into a Dagger set, the way features go
+into the map. Adding one is a class plus one line:
+
+```java
+@Binds @IntoSet Skill agility(Agility skill);                  // RangerSkillsModule
+@Binds @IntoSet @CoreItems BaseItem aetherCore(AetherCore item); // ItemsModule
+```
+
+- Champions' skills go in the role's `<Role>SkillsModule`, globals in `GlobalSkillsModule` and traits in
+  `TraitSkillsModule`. `ChampionsModule` includes them, and `ChampionsSkills` takes the whole `Set<Skill>`.
+  `@Deprecated` skills are left out.
+- A qualifier (`@CoreItems`, `@RoleArmor`) keeps each set apart, so one feature can't add to another's by accident.
+- Dagger doesn't promise a set's order. Anything a player sees as a list sorts explicitly.
+- Guards: `ItemsModuleTest` and its siblings compare the classes in a package with the module's `@Binds` methods.
+  `FeatureChecks.modulesNotInstalled(<Component>)` fails when a module is never included, since its bindings would
+  compile but never load.
+
 `FeatureRegistry.enable` does this in order:
 
 1. It builds only the features this server allows: `@RunsOn` (the server role) and `@PluginAdapter` (an optional

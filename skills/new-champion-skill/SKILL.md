@@ -18,7 +18,7 @@ Create a fully working Champions skill Java file in the right location, with the
 - Module: `:champions`
 - Base package: `me.mykindos.betterpvp.champions`
 - Skill base class: `me.mykindos.betterpvp.champions.champions.skills.Skill`
-- Skills are auto-discovered via `@Singleton @BPvPListener` — no manual registration needed
+- Register the skill with one line in its role's `<Role>SkillsModule` (`GlobalSkillsModule` for globals, `TraitSkillsModule` for traits): `@Binds @IntoSet Skill mySkill(MySkill skill);`. A skill not bound there never loads.
 
 ## Roles and Skill Slots
 
@@ -59,7 +59,7 @@ Valid slots: any (`SWORD`, `AXE`, `BOW`, `PASSIVE_A`, `PASSIVE_B`, `GLOBAL`)
 No activation method. Listen for events with `@EventHandler`.
 
 ```java
-@Singleton @BPvPListener
+@Singleton
 public class MySkill extends Skill implements PassiveSkill, BuffSkill {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onEvent(DamageEvent event) {
@@ -79,7 +79,7 @@ Valid slots: **SWORD, AXE only**
 Triggered by right-click or left-click. Requires `activate(Player, int)` and `getActions()`. Pair with `CooldownSkill`.
 
 ```java
-@Singleton @BPvPListener
+@Singleton
 public class MySkill extends Skill implements InteractSkill, CooldownSkill, OffensiveSkill {
     @Override
     public boolean activate(Player player, int level) {
@@ -107,7 +107,7 @@ Valid slots: **SWORD only** (requires the player to block with their sword)
 Extend `ChannelSkill` (abstract class) instead of `Skill`. Inherits `active` Set<UUID> tracking who is channeling. The channel runs while the player holds right-click with their sword raised.
 
 ```java
-@Singleton @BPvPListener
+@Singleton
 public class MySkill extends ChannelSkill implements InteractSkill, CooldownSkill {
     @Override
     public boolean activate(Player player, int level) {
@@ -157,7 +157,7 @@ Valid slots: **BOW only**
 Extend `PrepareArrowSkill` (abstract class) instead of `Skill`. Must implement `onHit()` and `displayTrail()`. The parent handles `EntityShootBowEvent` and arrow tracking automatically.
 
 ```java
-@Singleton @BPvPListener
+@Singleton
 public class MySkill extends PrepareArrowSkill implements DamageSkill, OffensiveSkill {
     @Override
     public void onHit(Player damager, LivingEntity target, int level) {
@@ -189,7 +189,7 @@ Valid slots: **PASSIVE_A only**
 Activated when the player drops their sword or axe (Q key). Use `CooldownToggleSkill` when a cooldown is needed. `toggle()` is called each time the player drops.
 
 ```java
-@Singleton @BPvPListener
+@Singleton
 public class MySkill extends Skill implements CooldownToggleSkill, MovementSkill {
     @Override
     public void toggle(Player player, int level) {
@@ -304,7 +304,8 @@ UtilMessage.simpleMessage(player, "Champions", "You used <green>%s %d</green>.",
 
 ## Pre-Submit Checklist
 - [ ] Extends the right base class (`Skill`, `ChannelSkill`, or `PrepareArrowSkill`)
-- [ ] Annotated `@Singleton @BPvPListener`
+- [ ] `@Singleton` with a package-private `@Inject` constructor
+- [ ] Bound with one `@Binds @IntoSet` line in its role's `<Role>SkillsModule`
 - [ ] `getClassType()` returns correct `Role` (or `null` for global)
 - [ ] `getType()` returns correct `SkillType`
 - [ ] Activation type matches the slot — `ChannelSkill` on SWORD only, `InteractSkill` on SWORD/AXE only, `PrepareArrowSkill` on BOW only, toggle on PASSIVE_A only, `PASSIVE_B` is `PassiveSkill` only
