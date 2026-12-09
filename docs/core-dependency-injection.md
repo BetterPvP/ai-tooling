@@ -38,7 +38,14 @@ featureRegistry = new FeatureRegistry(this, new CommandLoader(this, services.com
 featureRegistry.enable(component.features());
 ```
 
-A method on a plugin's component, such as `ShopsComponent.auctionManager()`, is what other plugins may use from it.
+What other plugins may use from a plugin is its `<Plugin>Services` interface (`ShopsServices`, `ChampionsServices`,
+`ProgressionServices`), which its component extends. Dagger won't let one singleton component depend on another, so a
+plugin's main class passes the others' services into its own component's factory. Clans takes each as an `Optional`,
+since those plugins may not be installed, and `LinkedPluginsModule` `@Provides` the services from them. Only features
+`@PluginAdapter` gates on that plugin ask for them.
+
+Nothing outside a plugin's main class reads a component (`getPlugin(X.class).getComponent()`, `x.getComponent().foo()`):
+`./gradlew diAllowlist` fails on it. Inject the service instead, or have the code that creates the object pass it in.
 
 ## CoreServices: what a plugin can get from core
 
