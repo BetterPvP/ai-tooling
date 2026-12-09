@@ -174,9 +174,9 @@ is claimed by deleting it against the revision read.
 | `session.login`, `session.logout`, `session.proxy-heartbeat` | request | proxy, Sessions | |
 | `clans.mutate` | request | server, Clans | one change |
 | `clans.changed` | publish | Clans, servers | the clans to re-read |
-| `clans.balance` | publish | server, servers | a clan's balance after a posting |
 | `clans.alert` | publish | server, servers | clan, message, sound |
 | `ledger.post`, `ledger.open` | request | server, Ledger | movements and a reference |
+| `ledger.balance` | publish | server, servers | a player's or clan's balance after a posting |
 | `presence.online`, `presence.offline`, `presence.roster` | publish | proxy, everyone | see Proxies |
 | `chat.*`, `stats.leaderboard` | publish or request | server, servers | see Reach across servers |
 
@@ -296,13 +296,17 @@ auction house, camp spending and wages, clan banks, pillage and auction proceeds
   balances on the server and journals every movement. Every other role uses `ServiceLedger`, which posts to the
   ledger service with `ledger.post` and asks for one answer.
 - A reference posts at most once, so an auction listing is bought once even from two servers, and a sale pays out once.
-- A clan is an account that cannot go below zero. The first time a networked server moves a clan's coins, the clan's
-  existing balance opens its account. After a posting lands, that server publishes `clans.balance`.
-- A player's account opens with their old balance when they first join a networked server, and keeps retrying while
-  they are online. Coins that reach the account before it opens are added to that balance, never counted in its place,
-  and `/balance give` opens the account first, offline players included.
-- While the service cannot be reached, coins stop moving and players see `core.ledger.unavailable`. A networked server
-  never falls back to a local ledger.
+- `ServiceLedger.post` opens each held account (a player's or a clan's) the first time this server moves it, with the
+  balance this server has for it. Coins that reach an account before it opens are added to that balance, never counted
+  in its place. A player's account is also opened when they join, and a clan's when it loads.
+- After a posting lands, that server publishes `ledger.balance` for every held account it moved. Each server checks on
+  the bus thread whether it holds the account, through the holders given to `Ledger.hold` (players in core, clans in
+  `ServiceClanBank`), and only then applies it on the main thread, newest sequence first.
+- A referenced posting whose answer is lost is sent again by `PostingRetry`, waiting 1 s and doubling up to 30 s, until
+  the ledger answers. It is the only retry layer, so callers handle only posted or refused. A caller can pass a
+  "still waiting" callback, such as the `core.ledger.waiting` message.
+- While the service cannot be reached, a posting is refused before it is sent, and players see
+  `core.ledger.unavailable`. A networked server never falls back to a local ledger.
 - Trades wait for the coins to land before handing items over. If the coins fail, nothing moves.
 
 The ledger service keeps its own `ledger` database, answers in queue group `ledger`, and is configured by `LEDGER_*`
