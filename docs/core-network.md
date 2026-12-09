@@ -8,7 +8,7 @@ each own one kind of record. They talk over NATS and keep what must survive in P
 |---|---|---|
 | Servers | Play, one role each | `core`, the plugins, the server image |
 | Proxies | Hold connections, route joins through Placement, claim accounts in Sessions | `proxy`, the proxy image |
-| Placement | Decides which server hosts a camp or an instance and holds it as a lease | `orchestration-service` |
+| Placement | Decides which server hosts a camp or an instance and holds it as a lease | `placement-service` |
 | Sessions | One server owns a player at a time | `sessions`, `sessions-service` |
 | Clans | The only writer of clans, members, ranks, alliances, territory and camp permissions | `clans-protocol`, `clans-service` |
 | Ledger | The only writer of coins, player and clan balances alike | `ledger`, `ledger-service` |
@@ -25,13 +25,13 @@ The rules every piece follows:
 
 ## Roles
 
-Every server runs the same image. `BPVP_ROLE` picks the role when the server starts: `hub`, `resource`, `camp`,
+Every server runs the same image. `BPVP_ROLE` picks the role when the server starts: `spawn`, `resource`, `camp`,
 `dungeon`, `event` or `all`. Unset, blank or unknown means `all`. `RoleGate.current()` reads it once, and the same
 `RoleGate` is bound in Guice.
 
 | Role | Runs |
 |---|---|
-| `hub` | Lobby and queue |
+| `spawn` | Spawn, where a player in no clan joins |
 | `resource` | The shared open world, resource nodes, the main auction house |
 | `camp` | Many camps, each a slime world |
 | `dungeon` | Dungeon instances |
@@ -60,8 +60,8 @@ third.
 
 | Seam | Question | Ships as |
 |---|---|---|
-| `MessageBus` | How do servers talk? | `nats`, `redis`, `proxy` |
-| `SiteDirectory` | What exists across the network? | `nats`, `redis`, `local` |
+| `MessageBus` | How do servers talk? | `nats`, `proxy` |
+| `SiteDirectory` | What exists across the network? | `nats`, `local` |
 | `PlayerTransfer` | How does a player cross servers? | `proxy` |
 | `SiteHosts` | Which server hosts a site? | `service`, `directory` |
 
@@ -70,8 +70,8 @@ third.
 ```yaml
 core:
   network:
-    bus: auto        # auto | nats | redis | proxy | <a name you registered>
-    directory: auto  # auto | nats | redis | local | ...
+    bus: auto        # auto | nats | proxy | <a name you registered>
+    directory: auto  # auto | nats | local | ...
     transfer: auto   # auto | proxy | ...
     placement: auto  # auto | service | directory | ...
     sessions: local  # local | nats
@@ -83,7 +83,7 @@ core:
     replicas: 1      # copies of each directory bucket, 3 on a NATS cluster
 ```
 
-`auto` takes the first that can run, preferring NATS, then Redis. With neither enabled a server runs on the proxy bus
+`auto` takes NATS when it can run. Without it a server runs on the proxy bus
 and the local directory, exactly as a single `all` server always has. To integrate with another network, register
 implementations against `NetworkTransports` during startup and name them in config, with no edit to core:
 
@@ -92,16 +92,16 @@ transports.registerBus("theirs", () -> new TheirBus(...));
 transports.registerTransfer("theirs", () -> new TheirTransfer(...));
 ```
 
-A factory returning `null` means "cannot run here", which is how Redis withdraws when it is not configured. A config
-name nobody registered logs a warning and falls back. Jedis is shaded to `me.mykindos.betterpvp.jedis` and the NATS
-client to `me.mykindos.betterpvp.nats`. `docker/docker-compose.yml` runs a local NATS with JetStream on port 4222.
+A factory returning `null` means "cannot run here", which is how NATS withdraws when it is not configured. A config
+name nobody registered logs a warning and falls back. The NATS
+client is shaded to `me.mykindos.betterpvp.nats`. `docker/docker-compose.yml` runs a local NATS with JetStream on port 4222.
 
 Handlers run off the main thread on every transport. Anything touching a world or a player schedules it. Every
 transport runs the same `MessageBusContract` test suite.
 
 `SiteDirectory` is a store rather than a pipe. Two servers can ask for the last place in an instance at the same
 moment, so the check and the taking are one step nobody can interleave with. `NatsSiteDirectory` does it with a
-compare-and-set on a JetStream key, `RedisSiteDirectory` with a Lua script, and `LocalSiteDirectory` is a network of
+compare-and-set on a JetStream key, and `LocalSiteDirectory` is a network of
 one. Servers advertise what they hold on a heartbeat (`SiteAdvertiser`, every 10 seconds) and entries carry a time to
 live, so a server that dies stops renewing and its instances disappear with nothing to clean up. Real occupants and
 seats held for parties in transit are counted separately.
@@ -182,7 +182,7 @@ is claimed by deleting it against the revision read.
 
 ## Placement
 
-The Placement service runs inside `orchestration-service` with `[placement] enabled = true`. It answers
+The Placement service is `placement-service`. It answers
 `placement.place` in queue group `placement`, so one replica answers each ask.
 
 | Request field | Meaning |
@@ -220,9 +220,12 @@ name (`core.info.server`) must equal its GameServer name.
 ## Proxies
 
 A Velocity proxy with `[network] enabled = true` in its `config.toml` joins the network under its pod hostname. A
-joining player lands on the hub Placement picks. The proxy asks `placement.place` for site `hub`, not owned, and
-Placement takes the fullest Allocated hub with room on its `players` counter, or allocates one. When Placement is
-silent, Velocity's own try list decides. While no hub is Ready, every connection is turned away.
+joining player lands where Placement picks. The proxy asks `placement.join` with the player's id. Placement asks the
+Clans service (`clans.membership`) for the player's clan in the newest season of its `realm`, places that clan's camp,
+and records an arrival so the camp server puts the player in it. A player in no clan, or whose camp has nowhere to
+go, is placed at site `spawn` the same way. A player whose server drains (kicked with a reason keyed `ServerKicks.CLOSING`) or drops (no reason) is asked for
+again and moved there. Any other kick disconnects the player with its reason. When
+Placement has nowhere, the proxy disconnects the player rather than fall back to Velocity's try list.
 
 Each proxy announces who it has as plain publishes:
 
@@ -295,6 +298,9 @@ auction house, camp spending and wages, clan banks, pillage and auction proceeds
 - A reference posts at most once, so an auction listing is bought once even from two servers, and a sale pays out once.
 - A clan is an account that cannot go below zero. The first time a networked server moves a clan's coins, the clan's
   existing balance opens its account. After a posting lands, that server publishes `clans.balance`.
+- A player's account opens with their old balance when they first join a networked server, and keeps retrying while
+  they are online. Coins that reach the account before it opens are added to that balance, never counted in its place,
+  and `/balance give` opens the account first, offline players included.
 - While the service cannot be reached, coins stop moving and players see `core.ledger.unavailable`. A networked server
   never falls back to a local ledger.
 - Trades wait for the coins to land before handing items over. If the coins fail, nothing moves.
@@ -375,12 +381,12 @@ removes it and `deploy/check.sh` checks it. `ROLES` and `SERVICES` start only pa
 
 - Everything lives in namespace `bpvp`. NATS is `nats://nats:4222`, prefix `bpvp`, three bucket replicas. Postgres is
   `postgres-rw:5432`.
-- Each role's fleet (`deploy/manifests/fleets.json`) declares both counters. Hub runs 1 to 2, resource exactly 1, camp
+- Each role's fleet (`deploy/manifests/fleets.json`) declares both counters. Spawn runs 1 to 2, resource exactly 1, camp
   and dungeon keep a ready spare, event starts at 0.
 - Shulker's own fleets are templates kept at 0, because Shulker resets replicas on every reconcile. `up.sh` copies each
   into a fleet that carries the replicas, buffers, counters and health. Proxies still find servers by label.
 - Servers get a 3 GiB limit with a 60% heap and a 45 second stop grace for the drain. Health thresholds stay loose.
-- `deploy/manifests/services/` holds Placement (`orchestration-service`, with its RBAC and `orchestration-service.toml`),
+- `deploy/manifests/services/` holds Placement (`placement-service`, with its RBAC and `placement-service.toml`),
   the Clans service as one replica, and the Ledger service with its own database. A new service is one manifest there
   plus an entry in `SERVICES`.
 - Secrets become Kubernetes secrets from environment variables when `up.sh` runs.

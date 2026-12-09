@@ -3,7 +3,7 @@
 A multi-module Minecraft plugin suite for a clan PvP network, plus the standalone services the network runs on.
 Paper 26.3, Java 25, Gradle Kotlin DSL.
 
-Servers are split by role (hub, resource, camp, dungeon, event, or all of them on one server) and run behind Velocity
+Servers are split by role (spawn, resource, camp, dungeon, event, or all of them on one server) and run behind Velocity
 proxies on Kubernetes with Agones and Shulker. They talk over NATS and keep what must survive in Postgres. Placement,
 Sessions, Clans and the Ledger each own one kind of record. A single server with role `all` and no NATS runs
 everything by itself. `docs/core-network.md` covers the whole network.
@@ -18,9 +18,8 @@ everything by itself. `docs/core-network.md` covers the whole network.
 | `:progression` | Professions (fishing, mining, woodcutting) |
 | `:shops` | NPC shops and auction house backend |
 | `:game` | Mini-game framework (CTF, Domination) |
-| `:hub` | Lobby server, routing into other servers |
 | `:lunar` | Lunar Client API integration |
-| `:orchestration`, `:orchestration-service` | Cross-server queueing, and the service that also runs Placement |
+| `:placement-service` | Placement: picks the server for each player, camp and instance |
 | `:proxy` | Velocity proxy plugin: joins through Placement, presence, account claims in Sessions |
 | `:network-protocol` | The NATS wire format shared by servers and services, with no Bukkit |
 | `:sessions`, `:sessions-service` | Client and service that give each player one owning server |
